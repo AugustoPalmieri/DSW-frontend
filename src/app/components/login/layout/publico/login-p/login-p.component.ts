@@ -23,32 +23,31 @@ export class LoginPComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    if (this.authService.getAuthenticated()) {
+    if (this.authService.isAdminAuthenticated()) {
       this.router.navigate(['/main-menu-admin']);
       return;
     }
 
     this.myForm = this.fb.group({
-      codigo: ['', [Validators.required]],
+      codigo: ['', [Validators.required, Validators.minLength(6)]],
     });
   }
 
   public enviarCodigo(): void {
     this.mensajeCarga = 'Enviando código al correo del administrador...';
     this.loading = true;
-    const email = 'hamburgueseriautn@gmail.com';
-    this.authService.enviarCodigo(email).subscribe(
-      () => {
+    this.authService.enviarCodigo().subscribe({
+      next: () => {
         this.loading = false;
         this.codigoEnviado = true;
         this.toastr.success('Código enviado al correo del administrador', 'Éxito');
       },
-      (error) => {
+      error: (error) => {
         this.loading = false;
-        console.error('Error al enviar el código:', error);
-        this.toastr.error('No se pudo enviar el código. Inténtalo más tarde.', 'Error');
+        const message = error?.error?.message || 'No se pudo enviar el código. Intente más tarde.';
+        this.toastr.error(message, 'Error');
       }
-    );
+    });
   }
 
   public submitFormulario(): void {
@@ -59,27 +58,25 @@ export class LoginPComponent implements OnInit {
 
     this.mensajeCarga = 'Verificando código...';
     this.loading = true;
-    const codigo = this.myForm.value.codigo;
+    const codigo = String(this.myForm.value.codigo || '').trim();
 
-    this.authService.verificarCodigo({ email: 'hamburgueseriautn@gmail.com', codigo }).subscribe(
-      (response) => {
-        if (response.success) {
-          this.authService.setAuthenticated(true);
+    this.authService.verificarCodigo({ codigo }).subscribe({
+      next: (response) => {
+        this.loading = false;
+        if (response?.success && response?.token) {
           this.authService.setAdminToken(response.token);
-          this.loading = false;
           this.toastr.success('Acceso concedido', 'Bienvenido');
           this.router.navigate(['/main-menu-admin']);
         } else {
-          this.loading = false;
-          this.toastr.error('Código incorrecto', 'Error');
+          this.toastr.error(response?.message || 'Código incorrecto', 'Error');
         }
       },
-      (error) => {
+      error: (error) => {
         this.loading = false;
-        console.error('Error al verificar el código:', error);
-        this.toastr.error('Ocurrió un error. Intenta de nuevo más tarde.', 'Error');
+        const message = error?.error?.message || 'Código inválido o expirado.';
+        this.toastr.error(message, 'Error');
       }
-    );
+    });
   }
 
   public get f(): any {

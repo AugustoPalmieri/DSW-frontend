@@ -13,10 +13,11 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   canActivate(): boolean {
-    if (this.authService.getAuthenticated()) {
+    if (this.authService.isAdminAuthenticated()) {
       return true;
     }
-    
+
+    this.authService.logout();
     this.router.navigate(['/admin-login']);
     return false;
   }
