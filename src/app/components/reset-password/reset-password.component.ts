@@ -17,7 +17,8 @@ export class ResetPasswordComponent implements OnInit {
   step: number = 1;
   hidePassword: boolean = true;
   hideConfirmPassword: boolean = true;
-  mensajeCarga: string = 'Procesando...'; // ← mensaje dinámico
+  mensajeCarga: string = 'Procesando...';
+  private resetToken: string = '';
 
   constructor(
     private fb: FormBuilder,
@@ -34,9 +35,9 @@ export class ResetPasswordComponent implements OnInit {
     });
 
     this.passwordForm = this.fb.group({
-      password: ['', Validators.required],
+      password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required]
-    }, { validator: this.passwordMatchValidator });
+    }, { validators: this.passwordMatchValidator });
   }
 
   ngOnInit(): void {}
@@ -55,40 +56,49 @@ export class ResetPasswordComponent implements OnInit {
     this.hideConfirmPassword = !this.hideConfirmPassword;
   }
 
+  private extractErrorMessage(error: any, fallback: string): string {
+    return error?.error?.error || error?.error?.message || error?.message || fallback;
+  }
+
   sendCode(): void {
     if (this.emailForm.invalid) return;
-    this.mensajeCarga = 'Enviando código a tu email, aguardá un momento...';
+    this.mensajeCarga = 'Enviando código por correo...';
     this.loading = true;
-    this.resetService.sendResetCode(this.emailForm.value.email).subscribe(
-      () => {
+    this.resetService.sendResetCode(this.emailForm.value.email).subscribe({
+      next: (response) => {
         this.loading = false;
+        this.resetToken = '';
         this.step = 2;
-        this.toastr.success('Código enviado a tu email', 'Éxito');
+        this.toastr.success(
+          response?.message || 'Si el email está registrado, se enviará un código de recuperación',
+          'Solicitud enviada'
+        );
       },
-      (error) => {
+      error: (error) => {
         this.loading = false;
-        const message = error.error?.message || 'Error al enviar el código';
+        const message = this.extractErrorMessage(error, 'Error al enviar el código');
         this.toastr.error(message, 'Error');
       }
-    );
+    });
   }
 
   verifyCode(): void {
     if (this.codeForm.invalid) return;
     this.mensajeCarga = 'Verificando código...';
     this.loading = true;
-    this.resetService.verifyCode(this.emailForm.value.email, this.codeForm.value.code).subscribe(
-      () => {
+    this.resetService.verifyCode(this.emailForm.value.email, this.codeForm.value.code).subscribe({
+      next: (response) => {
         this.loading = false;
+        this.resetToken = response?.resetToken || '';
         this.step = 3;
         this.toastr.success('Código verificado correctamente', 'Éxito');
       },
-      (error) => {
+      error: (error) => {
         this.loading = false;
-        const message = error.error?.message || 'Código incorrecto';
+        const message = this.extractErrorMessage(error, 'Código incorrecto');
         this.toastr.error(message, 'Error');
       }
-    );
+    });
   }
 
   resetPassword(): void {
@@ -97,20 +107,21 @@ export class ResetPasswordComponent implements OnInit {
     this.loading = true;
     this.resetService.resetPassword(
       this.emailForm.value.email,
-      this.codeForm.value.code,
+      this.resetToken,
       this.passwordForm.value.password
-    ).subscribe(
-      () => {
+    ).subscribe({
+      next: () => {
         this.loading = false;
+        this.resetToken = '';
         this.toastr.success('Contraseña actualizada correctamente', 'Éxito');
         this.router.navigate(['/listpedidos/add']);
       },
-      (error) => {
+      error: (error) => {
         this.loading = false;
-        const message = error.error?.message || 'Error al actualizar la contraseña';
+        const message = this.extractErrorMessage(error, 'Error al actualizar la contraseña');
         this.toastr.error(message, 'Error');
       }
-    );
+    });
   }
 
   goBack(): void {

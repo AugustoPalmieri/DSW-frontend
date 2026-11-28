@@ -77,10 +77,18 @@ export class AddEditPedidoComponent implements OnInit {
     this.loadHamburguesas();
     this.obtenerValorDelivery();
 
-    if (this.authService.getAuthenticated()) {
+    if (this.authService.isAdminAuthenticated()) {
       this.isAdmin = true;
       this.clienteEncontrado = false;
       this.cargarClientes();
+    } else {
+      const clientSession = this.authService.getClientSession();
+      if (clientSession) {
+        this.idCliente = clientSession.idCliente;
+        this.emailCliente = clientSession.email || '';
+        this.token = this.authService.getClientToken();
+        this.clienteEncontrado = true;
+      }
     }
 
     if (this.isEditing && this.pedidoId) {
@@ -177,16 +185,17 @@ export class AddEditPedidoComponent implements OnInit {
           this.token = response.token;
           this.idCliente = response.cliente.idCliente;
           this.clienteEncontrado = true;
-          localStorage.setItem('token', response.token);
+          this.authService.setClientToken(response.token);
           this.toastr.success('Cliente autenticado exitosamente', 'Éxito');
         } else {
           this.clienteEncontrado = false;
           this.toastr.error('Respuesta inesperada del servidor', 'Error');
         }
       },
-      error: () => {
+      error: (err) => {
         this.clienteEncontrado = false;
-        this.toastr.error('Credenciales inválidas', 'Error');
+        const message = err?.error?.error || err?.error?.message || 'Credenciales inválidas';
+        this.toastr.error(message, 'Error');
       }
     });
   }

@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  endpoint: 'https://ponerlaURLdevercel.app/'
+  endpoint: 'https://backend.vercel.app/'
 };
