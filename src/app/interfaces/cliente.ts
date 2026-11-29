@@ -3,8 +3,7 @@ export interface Cliente {
     nombre: string;
     apellido: string;
     telefono: string;
-    email: string;
-    direccion: string;
-    password:string;
-    
+    email?: string;
+    direccion?: string;
+    password?: string;
 }

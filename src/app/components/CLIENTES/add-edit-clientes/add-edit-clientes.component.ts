@@ -6,6 +6,7 @@ import { Cliente } from 'src/app/interfaces/cliente';
 import { ClienteService } from 'src/app/services/cliente.service';
 import { Location } from '@angular/common';
 import { NavigationService } from 'src/app/services/navigation.service';
+import { AutenticacionService } from 'src/app/services/autenticacion.service';
 
 @Component({
   selector: 'app-add-edit-clientes',
@@ -30,6 +31,7 @@ export class AddEditClientesComponent implements OnInit {
     private aRouter: ActivatedRoute,
     private navigationService: NavigationService,
     private location: Location,
+    private authService: AutenticacionService
   ) {
     this.form = this.fb.group({
       nombre: ['', Validators.required],
@@ -37,10 +39,10 @@ export class AddEditClientesComponent implements OnInit {
       telefono: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
       direccion: ['', Validators.required],
-      password: ['', Validators.required],
+      password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required]
     }, {
-      validator: this.passwordMatchValidator
+      validators: this.passwordMatchValidator
     });
   }
 
@@ -48,23 +50,32 @@ export class AddEditClientesComponent implements OnInit {
     this.idCliente = Number(this.aRouter.snapshot.paramMap.get('idCliente'));
     if (this.idCliente) {
       this.operacion = 'Editar ';
+      this.configureEditPasswordValidators();
       this.getCliente(this.idCliente);
     }
 
-    // Determinar navbar según ruta actual y URL anterior
     const rutaActual = this.router.url;
     const previousUrl = this.navigationService.getPreviousUrl();
 
-    if (rutaActual === '/registro-cliente' || previousUrl === '/listpedidos/add') {
-      // Venimos de cliente entonces navbar cliente
+    if (rutaActual === '/registro-cliente') {
       this.mostrarNavbarCliente = true;
-    } else if (previousUrl === '/listclientes' || previousUrl?.startsWith('/listclientes/edit')) {
-      // Venimos de admin entonces navbar adming
+    } else if (rutaActual.startsWith('/listclientes') && this.authService.isAdminAuthenticated()) {
       this.mostrarNavbarCliente = false;
-    } else {
-      // Si no hay sesion de admin, mostrar navbar cliente
+    } else if (previousUrl === '/listpedidos/add') {
       this.mostrarNavbarCliente = true;
+    } else {
+      this.mostrarNavbarCliente = !this.authService.isAdminAuthenticated();
     }
+  }
+
+  private configureEditPasswordValidators(): void {
+    const passwordControl = this.form.get('password');
+    const confirmControl = this.form.get('confirmPassword');
+
+    passwordControl?.setValidators([Validators.minLength(8)]);
+    confirmControl?.clearValidators();
+    passwordControl?.updateValueAndValidity();
+    confirmControl?.updateValueAndValidity();
   }
 
   togglePasswordVisibility(): void {
@@ -76,35 +87,42 @@ export class AddEditClientesComponent implements OnInit {
   }
 
   passwordMatchValidator(form: FormGroup): { mismatch: boolean } | null {
-    const password = form.get('password')?.value;
-    const confirmPassword = form.get('confirmPassword')?.value;
+    const password = form.get('password')?.value || '';
+    const confirmPassword = form.get('confirmPassword')?.value || '';
+    if (!password && !confirmPassword) {
+      return null;
+    }
     return password === confirmPassword ? null : { mismatch: true };
   }
 
   getCliente(idCliente: number): void {
     this.loading = true;
-    this._productService.getCliente(idCliente).subscribe(
-      (data: Cliente) => {
+    this._productService.getCliente(idCliente).subscribe({
+      next: (data: Cliente) => {
         this.loading = false;
         this.form.setValue({
-          nombre: data.nombre,
-          apellido: data.apellido,
-          telefono: data.telefono,
+          nombre: data.nombre || '',
+          apellido: data.apellido || '',
+          telefono: data.telefono || '',
           email: data.email ?? '',
           direccion: data.direccion ?? '',
           password: '',
           confirmPassword: ''
         });
       },
-      () => {
+      error: (err) => {
         this.loading = false;
-        this.toastr.error('Error al cargar el Cliente', 'Error');
+        const msg = err?.error?.error || err?.error?.message || 'Error al cargar el cliente';
+        this.toastr.error(msg, 'Error');
       }
-    );
+    });
   }
 
   addCliente(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
     const cliente: Cliente = {
       nombre: this.form.value.nombre,
@@ -112,42 +130,46 @@ export class AddEditClientesComponent implements OnInit {
       telefono: this.form.value.telefono,
       email: this.form.value.email,
       direccion: this.form.value.direccion,
-      password: this.form.value.password,
     };
+
+    const rawPassword: string = this.form.value.password || '';
+    if (rawPassword) {
+      cliente.password = rawPassword;
+    }
 
     if (this.idCliente) {
       cliente.idCliente = this.idCliente;
       this.loading = true;
-      this._productService.updateCliente(this.idCliente, cliente).subscribe(
-        () => {
+      this._productService.updateCliente(this.idCliente, cliente).subscribe({
+        next: () => {
           this.toastr.success(`El cliente ${cliente.nombre} ${cliente.apellido} fue modificado con éxito`, 'Cliente Modificado');
           this.loading = false;
           this.router.navigate(['/listclientes']);
         },
-        () => {
+        error: (err) => {
           this.loading = false;
-          this.toastr.error('Error al modificar el cliente', 'Error');
+          const msg = err?.error?.error || err?.error?.message || 'Error al modificar el cliente';
+          this.toastr.error(msg, 'Error');
         }
-      );
+      });
     } else {
       this.loading = true;
-      this._productService.saveCliente(cliente).subscribe(
-        () => {
+      this._productService.saveCliente(cliente).subscribe({
+        next: () => {
           this.toastr.success(`El cliente ${cliente.nombre} ${cliente.apellido} fue registrado con éxito`, 'Cliente Registrado');
           this.loading = false;
-          //Redirigimos para que no se nos modifique la navbar
-          const rutaActual = this.router.url;
-          if (rutaActual === '/registro-cliente') {
+          if (this.router.url === '/registro-cliente') {
             this.router.navigate(['/listpedidos/add']);
           } else {
             this.router.navigate(['/listclientes']);
           }
         },
-        () => {
+        error: (err) => {
           this.loading = false;
-          this.toastr.error('Error al registrar el cliente', 'Error');
+          const msg = err?.error?.error || err?.error?.message || 'Error al registrar el cliente';
+          this.toastr.error(msg, 'Error');
         }
-      );
+      });
     }
   }
 

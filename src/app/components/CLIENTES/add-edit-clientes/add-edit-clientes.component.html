@@ -28,32 +28,38 @@
               El campo telefono es <strong>requerido</strong>
             </span>
 
-            <input formControlName="email" type="text" class="form-control mt-2" placeholder="Ingrese email">
-            <span *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched">
+            <input formControlName="email" type="email" class="form-control mt-2" placeholder="Ingrese email">
+            <span *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched" class="text-danger">
               El campo email es <strong>requerido</strong>
+            </span>
+            <span *ngIf="form.get('email')?.hasError('email') && form.get('email')?.touched" class="text-danger">
+              Ingrese un email <strong>válido</strong>
             </span>
 
             <input formControlName="direccion" type="text" class="form-control mt-2" placeholder="Ingrese direccion">
-            <span *ngIf="form.get('direccion')?.hasError('required') && form.get('direccion')?.touched">
+            <span *ngIf="form.get('direccion')?.hasError('required') && form.get('direccion')?.touched" class="text-danger">
               El campo direccion es <strong>requerido</strong>
             </span>
 
             <div class="password-container">
-              <input formControlName="password" [type]="hidePassword ? 'password' : 'text'" class="form-control mt-2" placeholder="Ingrese contraseña">
+              <input formControlName="password" [type]="hidePassword ? 'password' : 'text'" class="form-control mt-2" [placeholder]="idCliente ? 'Nueva contraseña (opcional)' : 'Ingrese contraseña'">
               <i class="fa" [ngClass]="{'fa-eye-slash': hidePassword, 'fa-eye': !hidePassword}" (click)="togglePasswordVisibility()"></i>
             </div>
-            <span *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched">
+            <span *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched" class="text-danger">
               El campo contraseña es <strong>requerido</strong>
+            </span>
+            <span *ngIf="form.get('password')?.hasError('minlength') && form.get('password')?.touched" class="text-danger">
+              La contraseña debe tener al menos <strong>8 caracteres</strong>
             </span>
 
             <div class="password-container">
-              <input formControlName="confirmPassword" [type]="hideConfirmPassword ? 'password' : 'text'" class="form-control mt-2" placeholder="Confirmar contraseña">
+              <input formControlName="confirmPassword" [type]="hideConfirmPassword ? 'password' : 'text'" class="form-control mt-2" [placeholder]="idCliente ? 'Confirmar nueva contraseña (opcional)' : 'Confirmar contraseña'">
               <i class="fa" [ngClass]="{'fa-eye-slash': hideConfirmPassword, 'fa-eye': !hideConfirmPassword}" (click)="toggleConfirmPasswordVisibility()"></i>
             </div>
-            <span *ngIf="form.get('confirmPassword')?.hasError('required') && form.get('confirmPassword')?.touched">
+            <span *ngIf="form.get('confirmPassword')?.hasError('required') && form.get('confirmPassword')?.touched" class="text-danger">
               El campo confirmar contraseña es <strong>requerido</strong>
             </span>
-            <span *ngIf="form.hasError('mismatch') && form.get('confirmPassword')?.touched">
+            <span *ngIf="form.hasError('mismatch') && (form.get('confirmPassword')?.touched || form.get('password')?.touched)" class="text-danger">
               Las contraseñas no coinciden
             </span>
 
