@@ -1,7 +1,7 @@
 import { Component, OnInit } from '@angular/core';
-import { Cliente } from 'src/app/interfaces/cliente'; 
+import { Cliente } from 'src/app/interfaces/cliente';
 import { ToastrService } from 'ngx-toastr';
-import { ClienteService } from 'src/app/services/cliente.service'; 
+import { ClienteService } from 'src/app/services/cliente.service';
 
 @Component({
   selector: 'app-list-clientes',
@@ -35,48 +35,40 @@ export class ListClientesComponent implements OnInit {
     this.getListCliente();
   }
 
-  getListCliente() {
+  getListCliente(): void {
     this.loading = true;
-    this._ClienteService.getListCliente().subscribe((data) => {
-        console.log('Datos recibidos desde la API:', data);
+    this._ClienteService.getListCliente().subscribe({
+      next: (data) => {
         this.listCliente = data.data || [];
-        console.log('Lista de clientes actualizada:', this.listCliente);
         this.loading = false;
       },
-      (error: any) => {
-        console.error('Error al obtener los clientes', error);
+      error: () => {
         this.toastr.error('Error al obtener los clientes', 'Error');
         this.loading = false;
       }
-    );
+    });
   }
 
-
-editCliente(cliente: Cliente) {
-  console.log('Editando Cliente:', cliente);
-
-}
-confirmDeleteCliente(idCliente: number): void {
-  const confirmed = window.confirm('¿Estás seguro de que deseas eliminar este cliente?');
-  if (confirmed) {
-    this.deleteClientes(idCliente);
+  confirmDeleteCliente(idCliente: number): void {
+    const confirmed = window.confirm('¿Estás seguro de que deseas eliminar este cliente?');
+    if (confirmed) {
+      this.deleteClientes(idCliente);
+    }
   }
-}
 
-deleteClientes(idCliente: number) {
-  console.log('Eliminando Cliente:', idCliente);
-  this.loading = true;
-  this._ClienteService.deleteCliente(idCliente).subscribe(() =>{
-    this.loading= false;
-    this.getListCliente();
-    this.toastr.warning('El cliente ha sido eliminado con éxito','Cliente Eliminado')
-
-  })
-
-}
-
-
-addCliente() {
-  console.log('Agregando nuevo cliente');
+  deleteClientes(idCliente: number): void {
+    this.loading = true;
+    this._ClienteService.deleteCliente(idCliente).subscribe({
+      next: () => {
+        this.loading = false;
+        this.getListCliente();
+        this.toastr.warning('El cliente ha sido eliminado con éxito', 'Cliente Eliminado');
+      },
+      error: (err) => {
+        this.loading = false;
+        const msg = err?.error?.message || err?.error?.error || 'Error al eliminar el cliente';
+        this.toastr.error(msg, 'Error');
+      }
+    });
   }
 }
