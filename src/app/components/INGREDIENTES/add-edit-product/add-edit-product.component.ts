@@ -25,12 +25,11 @@ export class AddEditProductComponent implements OnInit {
   ) {
     this.form = this.fb.group({
       descripcion: ['', Validators.required],
-      stock: [null, Validators.required],
+      stock: [null, [Validators.required, Validators.min(0), Validators.pattern(/^\d+$/)]],
     });
   }
 
   ngOnInit(): void {
-    // Extraer el parámetro de la ruta
     this.codIngrediente = Number(this.aRouter.snapshot.paramMap.get('codIngrediente'));
 
     if (this.codIngrediente) {
@@ -41,79 +40,68 @@ export class AddEditProductComponent implements OnInit {
 
   getIngrediente(codIngrediente: number): void {
     this.loading = true;
-    this._productService.getIngrediente(codIngrediente).subscribe(
-      (data: Ingrediente) => {
+    this._productService.getIngrediente(codIngrediente).subscribe({
+      next: (data: Ingrediente) => {
         this.loading = false;
         this.form.setValue({
           descripcion: data.descripcion,
           stock: data.stock
         });
       },
-      (error) => {
+      error: (err) => {
         this.loading = false;
-        this.toastr.error('Error al cargar el ingrediente', 'Error');
+        const msg = err?.error?.message || 'Error al cargar el ingrediente';
+        this.toastr.error(msg, 'Error');
       }
-    );
-  }
-  checkStock() {
-    const stockValue = this.form.get('stock')?.value;
-    if (stockValue < 0) {
-      alert('El stock no puede ser un número negativo.');
-      this.form.get('stock')?.setValue('');
-    }
+    });
   }
 
   addIngrediente(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const descripcion = String(this.form.value.descripcion || '').trim();
+    if (!descripcion) {
+      this.toastr.error('La descripción no puede estar vacía', 'Error');
+      return;
+    }
 
     const ingrediente: Ingrediente = {
-      descripcion: this.form.value.descripcion,
-      stock: this.form.value.stock
+      descripcion,
+      stock: Number(this.form.value.stock)
     };
 
-    // Validar que la descripción no exista (solo en modo agregar)
     if (!this.codIngrediente) {
       this.loading = true;
-      this._productService.getListIngredientes().subscribe({
-        next: (resp) => {
-          const existe = resp.data.some(i => i.descripcion.trim().toLowerCase() === ingrediente.descripcion.trim().toLowerCase());
-          if (existe) {
-            this.loading = false;
-            this.toastr.error('Ya existe un ingrediente con esa descripción', 'Error');
-            return;
-          }
-          // Si no existe, guardar
-          this._productService.saveIngrediente(ingrediente).subscribe(
-            () => {
-              this.toastr.success(`El ingrediente ${ingrediente.descripcion} fue registrado con éxito`, 'Ingrediente Registrado');
-              this.loading = false;
-              this.router.navigate(['/listingredients']);
-            },
-            (error) => {
-              this.loading = false;
-              this.toastr.error('Error al registrar el ingrediente', 'Error');
-            }
-          );
-        },
-        error: () => {
+      this._productService.saveIngrediente(ingrediente).subscribe({
+        next: () => {
+          this.toastr.success(`El ingrediente ${ingrediente.descripcion} fue registrado con éxito`, 'Ingrediente Registrado');
           this.loading = false;
-          this.toastr.error('Error al validar la descripción', 'Error');
+          this.router.navigate(['/listingredients']);
+        },
+        error: (err) => {
+          this.loading = false;
+          const msg = err?.error?.message || 'Error al registrar el ingrediente';
+          this.toastr.error(msg, 'Error');
         }
       });
     } else {
       ingrediente.codIngrediente = this.codIngrediente;
       this.loading = true;
-      this._productService.updateIngrediente(this.codIngrediente, ingrediente).subscribe(
-        () => {
+      this._productService.updateIngrediente(this.codIngrediente, ingrediente).subscribe({
+        next: () => {
           this.toastr.success(`El ingrediente ${ingrediente.descripcion} fue modificado con éxito`, 'Ingrediente Modificado');
           this.loading = false;
           this.router.navigate(['/listingredients']);
         },
-        (error) => {
+        error: (err) => {
           this.loading = false;
-          this.toastr.error('Error al modificar el ingrediente', 'Error');
+          const msg = err?.error?.message || 'Error al modificar el ingrediente';
+          this.toastr.error(msg, 'Error');
         }
-      );
+      });
     }
   }
 }

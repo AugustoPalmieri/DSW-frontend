@@ -9,7 +9,6 @@ import { ProductService } from 'src/app/services/product.service';
   styleUrls: ['./list-products.component.css']
 })
 export class ListProductsComponent implements OnInit {
-
   listProducts: Ingrediente[] = [];
   loading: boolean = false;
 
@@ -19,22 +18,19 @@ export class ListProductsComponent implements OnInit {
     this.getListIngredientes();
   }
 
-  getListIngredientes() {
+  getListIngredientes(): void {
     this.loading = true;
-    this._productService.getListIngredientes().subscribe((data) => {
-        console.log('Datos recibidos desde la API:', data); 
-        this.listProducts = data.data; 
-        console.log('Lista de productos actualizada:', this.listProducts);
+    this._productService.getListIngredientes().subscribe({
+      next: (data) => {
+        this.listProducts = data.data || [];
         this.loading = false;
       },
-      (error) => {
-        console.error('Error al obtener los ingredientes', error);
+      error: (err) => {
+        this.loading = false;
+        const msg = err?.error?.message || 'Error al obtener los ingredientes';
+        this.toastr.error(msg, 'Error');
       }
-    );
-  }
-
-  editIngrediente(ingrediente: Ingrediente) {
-    console.log('Editando ingrediente:', ingrediente);
+    });
   }
 
   confirmDeleteIngrediente(codIngrediente: number): void {
@@ -44,28 +40,19 @@ export class ListProductsComponent implements OnInit {
     }
   }
 
-  deleteIngrediente(codIngrediente: number) {
-    console.log('Eliminando ingrediente:', codIngrediente);
+  deleteIngrediente(codIngrediente: number): void {
     this.loading = true;
-    this._productService.deleteIngrediente(codIngrediente).subscribe(
-      () => {
+    this._productService.deleteIngrediente(codIngrediente).subscribe({
+      next: () => {
         this.loading = false;
         this.getListIngredientes();
         this.toastr.warning('El ingrediente ha sido eliminado con éxito', 'Ingrediente Eliminado');
       },
-      (error) => {
+      error: (err) => {
         this.loading = false;
-        if (error.error && error.error.hamburguesas) {
-          const hamburguesas = error.error.hamburguesas.join(', ');
-          this.toastr.error(`DEBE ELIMINAR PRIMERO LA(S) HAMBURGUESA(S) QUE UTILIZA(N) EL INGREDIENTE: ${hamburguesas}`, 'Error');
-        } else {
-          this.toastr.error('Error al eliminar el ingrediente', 'Error');
-        }
+        const msg = err?.error?.message || 'Error al eliminar el ingrediente';
+        this.toastr.error(msg, 'Error');
       }
-    );
-  }
-
-  addIngrediente() {
-    console.log('Agregando nuevo ingrediente');
+    });
   }
 }
