@@ -14,9 +14,15 @@
           </div>
 
           <div class="form-group">
-            <input formControlName="stock" type="number" class="form-control mt-2" placeholder="Ingrese stock" (change)="checkStock()">
+            <input formControlName="stock" type="number" min="0" step="1" class="form-control mt-2" placeholder="Ingrese stock">
             <span *ngIf="form.get('stock')?.hasError('required') && form.get('stock')?.touched" class="text-danger">
               El campo stock es <strong>requerido</strong>
+            </span>
+            <span *ngIf="form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="text-danger">
+              El stock debe ser mayor o igual a <strong>0</strong>
+            </span>
+            <span *ngIf="form.get('stock')?.hasError('pattern') && !form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="text-danger">
+              El stock debe ser un número <strong>entero</strong>
             </span>
           </div>
 
