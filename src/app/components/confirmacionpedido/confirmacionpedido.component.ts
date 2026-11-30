@@ -7,21 +7,25 @@ import { Router } from '@angular/router';
   styleUrls: ['./confirmacionpedido.component.css']
 })
 export class ConfirmacionPedidoComponent implements OnInit {
-  pedidoId: number = 0; 
+  pedidoId: number = 0;
 
   constructor(private router: Router) {}
 
   ngOnInit(): void {
-    const pedidoIdStr = localStorage.getItem('pedidoId'); 
-    if (pedidoIdStr) {
-      this.pedidoId = Number(pedidoIdStr); 
-      console.log('ID del pedido recuperado:', this.pedidoId); 
-    } else {
-      console.error('No se encontró el ID del pedido en el localStorage'); 
+    const pedidoIdStr = localStorage.getItem('pedidoId');
+    const parsedId = pedidoIdStr ? Number(pedidoIdStr) : 0;
+
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      localStorage.removeItem('pedidoId');
+      this.router.navigate(['/cliente']);
+      return;
     }
+
+    this.pedidoId = parsedId;
   }
 
   volverAPedir(): void {
+    localStorage.removeItem('pedidoId');
     this.router.navigate(['/cliente']);
   }
 }

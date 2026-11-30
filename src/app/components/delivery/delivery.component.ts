@@ -29,11 +29,10 @@ export class DeliveryComponent implements OnInit {
     this.obtenerDeliveryActual();
   }
 
-  obtenerDeliveryActual() {
+  obtenerDeliveryActual(): void {
     this.loading = true;
     this.deliveryService.getDelivery().subscribe({
       next: (data) => {
-        console.log('Respuesta backend GET /api/delivery:', data);
         if (data && typeof data.valor === 'number') {
           this.deliveryActual = data;
         } else {
@@ -41,29 +40,28 @@ export class DeliveryComponent implements OnInit {
         }
         this.loading = false;
       },
-      error: () => {
-        this.toastr.error('Error al obtener el valor de delivery', 'Error');
+      error: (err) => {
+        const msg = err?.error?.message || 'Error al obtener el valor de delivery';
+        this.toastr.error(msg, 'Error');
         this.deliveryActual = null;
         this.loading = false;
       }
     });
   }
 
-  actualizarDelivery() {
-    if (this.form.invalid) return;
+  actualizarDelivery(): void {
+    if (this.form.invalid || this.loading) return;
     this.loading = true;
-    const valor = this.form.value.valor;
+    const valor = Number(this.form.value.valor);
     this.deliveryService.setDelivery({ valor }).subscribe({
-      next: (resp) => {
-        console.log('Respuesta backend POST /api/delivery:', resp);
+      next: () => {
         this.toastr.success('Valor de delivery actualizado', 'Éxito');
-        this.obtenerDeliveryActual();
         this.form.reset();
-        this.loading = false;
+        this.obtenerDeliveryActual();
       },
       error: (err) => {
-        console.error('Error backend POST /api/delivery:', err);
-        this.toastr.error('Error al actualizar el valor de delivery', 'Error');
+        const msg = err?.error?.message || 'Error al actualizar el valor de delivery';
+        this.toastr.error(msg, 'Error');
         this.loading = false;
       }
     });

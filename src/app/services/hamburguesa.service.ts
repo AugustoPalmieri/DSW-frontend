@@ -24,13 +24,13 @@ export class HamburguesaService {
     return this.http.delete<void>(this.myAppUrl + this.myApiUrl + idHamburguesa);
   }
 
-  saveHamburguesa(hamburguesa: Hamburguesa, ingredientes: { codIngrediente: number, cantidad: number }[]): Observable<void> {
+  saveHamburguesa(hamburguesa: Hamburguesa, ingredientes: { codIngrediente: number; cantidad: number }[]): Observable<void> {
     const formData: FormData = new FormData();
     formData.append('nombre', hamburguesa.nombre);
     formData.append('descripcion', hamburguesa.descripcion);
-    formData.append('precio', hamburguesa.precio?.toString() || '');
+    formData.append('precio', hamburguesa.precio !== undefined && hamburguesa.precio !== null ? hamburguesa.precio.toString() : '');
     formData.append('ingredientes', JSON.stringify(ingredientes));
-    if (hamburguesa.imagen) {
+    if (hamburguesa.imagen instanceof File) {
       formData.append('imagen', hamburguesa.imagen, hamburguesa.imagen.name);
     }
     return this.http.post<void>(this.myAppUrl + this.myApiUrl, formData);
@@ -44,13 +44,13 @@ export class HamburguesaService {
     return this.http.get<{ data: any[] }>(`${this.myAppUrl}${this.myApiUrl}${idHamburguesa}/ingredientes`);
   }
 
-  updateHamburguesa(idHamburguesa: number, hamburguesa: Hamburguesa, ingredientes: { codIngrediente: number, cantidad: number }[]): Observable<void> {
+  updateHamburguesa(idHamburguesa: number, hamburguesa: Hamburguesa, ingredientes: { codIngrediente: number; cantidad: number }[]): Observable<void> {
     const formData: FormData = new FormData();
     formData.append('nombre', hamburguesa.nombre);
     formData.append('descripcion', hamburguesa.descripcion);
-    formData.append('precio', hamburguesa.precio?.toString() || '');
+    formData.append('precio', hamburguesa.precio !== undefined && hamburguesa.precio !== null ? hamburguesa.precio.toString() : '');
     formData.append('ingredientes', JSON.stringify(ingredientes));
-    if (hamburguesa.imagen) {
+    if (hamburguesa.imagen instanceof File) {
       formData.append('imagen', hamburguesa.imagen, hamburguesa.imagen.name);
     }
     return this.http.put<void>(this.myAppUrl + this.myApiUrl + idHamburguesa, formData);

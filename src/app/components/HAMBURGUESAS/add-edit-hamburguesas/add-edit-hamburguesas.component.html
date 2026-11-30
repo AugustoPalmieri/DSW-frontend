@@ -23,8 +23,8 @@
 
             <div class="form-group mt-2">
               <label for="imagen">Imagen de la Hamburguesa</label>
-              <input formControlName="imagen" type="file" class="form-control" (change)="onFileSelected($event)">
-              <span *ngIf="form.get('imagen')?.hasError('required') && form.get('imagen')?.touched">
+              <input id="imagen" type="file" accept="image/jpeg,image/png,image/webp" class="form-control" (change)="onFileSelected($event)">
+              <span *ngIf="!idHamburguesa && !imagen && imagenTouched" class="text-danger">
                 El campo imagen es <strong>requerido</strong>
               </span>
               <div *ngIf="imagenPreview" class="mt-2">
@@ -83,7 +83,7 @@
 
             <div class="form-actions">
               <button routerLink="/listhamburguesas" type="button" class="btn btn-primary">VOLVER</button>
-              <button [disabled]="form.invalid" type="submit" class="btn btn-info">ACEPTAR</button>
+              <button [disabled]="form.invalid || (!idHamburguesa && !imagen)" type="submit" class="btn btn-info">ACEPTAR</button>
             </div>
 
           </form>

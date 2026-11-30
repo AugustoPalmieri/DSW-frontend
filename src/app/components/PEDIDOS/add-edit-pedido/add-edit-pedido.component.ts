@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { forkJoin, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Hamburguesa } from 'src/app/interfaces/hamburguesa';
 import { HamburguesaService } from 'src/app/services/hamburguesa.service';
 import { PedidoService } from 'src/app/services/pedido.service';
@@ -19,7 +21,7 @@ interface HamburguesaPedido {
   descripcion: string;
   cantidad: number;
   precio: number;
-  imagen?: File | null;
+  imagen?: File | string | null;
 }
 
 @Component({
@@ -41,10 +43,10 @@ export class AddEditPedidoComponent implements OnInit {
   clienteEncontrado: boolean = false;
   buscado: boolean = false;
   isEditing: boolean = false;
+  submitting: boolean = false;
   deliveryValor: number = 0;
   showRegisterForm: boolean = false;
 
-  // Admin
   isAdmin: boolean = false;
   clientes: Cliente[] = [];
   clientesFiltrados: Cliente[] = [];
@@ -52,7 +54,6 @@ export class AddEditPedidoComponent implements OnInit {
   clienteSeleccionado: Cliente | null = null;
   mostrarDropdown: boolean = false;
 
-  // Registro rápido
   mostrarFormRapido: boolean = false;
   nombreRapido: string = '';
   apellidoRapido: string = '';
@@ -69,13 +70,11 @@ export class AddEditPedidoComponent implements OnInit {
     private toastr: ToastrService,
     private aRouter: ActivatedRoute,
     private location: Location
-  ) { }
+  ) {}
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.pedidoId = this.aRouter.snapshot.paramMap.get('idPedido');
     this.isEditing = this.pedidoId !== null;
-    this.loadHamburguesas();
-    this.obtenerValorDelivery();
 
     if (this.authService.isAdminAuthenticated()) {
       this.isAdmin = true;
@@ -91,39 +90,127 @@ export class AddEditPedidoComponent implements OnInit {
       }
     }
 
-    if (this.isEditing && this.pedidoId) {
-      this.loadPedido(parseInt(this.pedidoId, 10));
+    this.cargarDatosIniciales();
+  }
+
+  private cargarDatosIniciales(): void {
+    const idPedidoNum = this.isEditing && this.pedidoId ? parseInt(this.pedidoId, 10) : null;
+
+    forkJoin({
+      hamburguesasResp: this.hamburguesaService.getListHamburguesa(),
+      delivery: this.deliveryService.getDelivery().pipe(catchError(() => of(null))),
+      pedido: idPedidoNum
+        ? this.pedidoService.getPedido(idPedidoNum).pipe(catchError(() => of(null)))
+        : of(null)
+    })
+      .pipe(
+        switchMap(({ hamburguesasResp, delivery, pedido }) => {
+          this.deliveryValor = delivery && typeof delivery.valor === 'number' ? delivery.valor : 0;
+          const lista: Hamburguesa[] = hamburguesasResp.data || [];
+
+          if (lista.length === 0) {
+            return of({ hamburguesasConPrecio: [] as HamburguesaPedido[], pedido });
+          }
+
+          const precioRequests = lista.map((h) =>
+            this.precioService.getPrecioActual(h.idHamburguesa ?? 0).pipe(
+              catchError(() => of(null)),
+              map((precio) => ({
+                idHamburguesa: h.idHamburguesa ?? 0,
+                descripcion: h.descripcion,
+                nombre: h.nombre,
+                cantidad: 0,
+                precio: precio !== null ? Number(precio) : 0,
+                imagen: h.imagen
+              }))
+            )
+          );
+
+          return forkJoin(precioRequests).pipe(
+            map((hamburguesasConPrecio) => ({ hamburguesasConPrecio, pedido }))
+          );
+        })
+      )
+      .subscribe({
+        next: ({ hamburguesasConPrecio, pedido }) => {
+          this.hamburguesas = hamburguesasConPrecio;
+
+          if (this.isEditing) {
+            if (!pedido) {
+              this.toastr.error('Error al cargar el pedido', 'Error');
+              return;
+            }
+            this.hidratarPedidoEnEdicion(pedido);
+          }
+        },
+        error: () => {
+          this.toastr.error('Error al cargar los datos del menú', 'Error');
+        }
+      });
+  }
+
+  private hidratarPedidoEnEdicion(pedido: Pedido): void {
+    this.modalidad = pedido.modalidad;
+    this.idCliente = pedido.idCliente;
+    this.clienteEncontrado = true;
+
+    const cantidadesPorId = new Map<number, { cantidad: number; precioUnitario?: number }>();
+    for (const item of pedido.hamburguesas || []) {
+      cantidadesPorId.set(Number(item.idHamburguesa), {
+        cantidad: Number(item.cantidad),
+        precioUnitario: item.precioUnitario
+      });
+    }
+
+    for (const h of this.hamburguesas) {
+      const match = cantidadesPorId.get(h.idHamburguesa);
+      if (match) {
+        h.cantidad = match.cantidad;
+        if (h.precio === 0 && match.precioUnitario !== undefined) {
+          h.precio = Number(match.precioUnitario);
+        }
+      }
+    }
+
+    this.updateSelectedHamburgers();
+    this.sincronizarClienteSeleccionado();
+  }
+
+  private sincronizarClienteSeleccionado(): void {
+    if (!this.isAdmin || !this.idCliente || this.clientes.length === 0) return;
+    const found = this.clientes.find((c) => Number(c.idCliente) === Number(this.idCliente));
+    if (found) {
+      this.seleccionarCliente(found);
     }
   }
 
-  // ADMIN: cargar y filtrar clientes 
-
-  cargarClientes() {
+  cargarClientes(): void {
     this.clienteService.getListCliente().subscribe({
       next: (response) => {
-        this.clientes = response.data;
-        this.clientesFiltrados = response.data;
+        this.clientes = response.data || [];
+        this.clientesFiltrados = this.clientes;
+        this.sincronizarClienteSeleccionado();
       },
       error: () => this.toastr.error('Error al cargar clientes', 'Error')
     });
   }
 
-  filtrarClientes() {
+  filtrarClientes(): void {
     const termino = this.busquedaCliente.toLowerCase().trim();
     if (!termino) {
       this.clientesFiltrados = this.clientes;
     } else {
-      this.clientesFiltrados = this.clientes.filter(c =>
+      this.clientesFiltrados = this.clientes.filter((c) =>
         (c.email ?? '').toLowerCase().includes(termino) ||
         c.idCliente?.toString().includes(termino) ||
-        c.nombre.toLowerCase().includes(termino) ||
-        c.apellido.toLowerCase().includes(termino)
+        (c.nombre ?? '').toLowerCase().includes(termino) ||
+        (c.apellido ?? '').toLowerCase().includes(termino)
       );
     }
     this.mostrarDropdown = true;
   }
 
-  seleccionarCliente(cliente: Cliente) {
+  seleccionarCliente(cliente: Cliente): void {
     this.clienteSeleccionado = cliente;
     this.idCliente = cliente.idCliente ?? null;
     this.busquedaCliente = `#${cliente.idCliente} — ${cliente.nombre} ${cliente.apellido}${cliente.email ? ' (' + cliente.email + ')' : ''}`;
@@ -132,7 +219,7 @@ export class AddEditPedidoComponent implements OnInit {
     this.mostrarFormRapido = false;
   }
 
-  limpiarSeleccion() {
+  limpiarSeleccion(): void {
     this.clienteSeleccionado = null;
     this.idCliente = null;
     this.busquedaCliente = '';
@@ -140,16 +227,14 @@ export class AddEditPedidoComponent implements OnInit {
     this.clientesFiltrados = this.clientes;
   }
 
-  // ADMIN: registro rápido 
-
-  toggleFormRapido() {
+  toggleFormRapido(): void {
     this.mostrarFormRapido = !this.mostrarFormRapido;
     this.nombreRapido = '';
     this.apellidoRapido = '';
     this.telefonoRapido = '';
   }
 
-  registrarClienteRapido() {
+  registrarClienteRapido(): void {
     if (!this.nombreRapido.trim() || !this.apellidoRapido.trim() || !this.telefonoRapido.trim()) {
       this.toastr.error('Nombre, apellido y teléfono son obligatorios', 'Error');
       return;
@@ -171,9 +256,7 @@ export class AddEditPedidoComponent implements OnInit {
     });
   }
 
-  //  CLIENTE: login normal 
-
-  loginCliente() {
+  loginCliente(): void {
     if (!this.emailCliente.trim() || !this.passwordCliente.trim()) {
       this.toastr.error('Debe ingresar un email y contraseña válidos', 'Error');
       return;
@@ -204,71 +287,26 @@ export class AddEditPedidoComponent implements OnInit {
     this.showRegisterForm = !this.showRegisterForm;
   }
 
-  // Pedido 
-
-  obtenerValorDelivery() {
-    this.deliveryService.getDelivery().subscribe({
-      next: (data) => {
-        this.deliveryValor = data && data.valor ? data.valor : 0;
-      },
-      error: () => { this.deliveryValor = 0; }
-    });
-  }
-
-  loadPedido(idPedido: number) {
-    this.pedidoService.getPedido(idPedido).subscribe({
-      next: (pedido) => {
-        this.modalidad = pedido.modalidad;
-        this.montoTotal = pedido.montoTotal;
-        this.idCliente = pedido.idCliente;
-        this.selectedHamburgers = pedido.hamburguesas.map((h: any) => ({
-          idHamburguesa: h.idHamburguesa,
-          nombre: h.nombre,
-          descripcion: '',
-          cantidad: h.cantidad,
-          precio: 0
-        }));
-        this.calculateMontoTotal();
-        this.clienteEncontrado = true;
-      },
-      error: () => this.toastr.error('Error al cargar el pedido', 'Error')
-    });
-  }
-
-  loadHamburguesas() {
-    this.hamburguesaService.getListHamburguesa().subscribe(response => {
-      response.data.forEach((h: Hamburguesa) => {
-        this.precioService.getPrecioActual(h.idHamburguesa ?? 0).subscribe(precio => {
-          this.hamburguesas.push({
-            idHamburguesa: h.idHamburguesa ?? 0,
-            descripcion: h.descripcion,
-            nombre: h.nombre,
-            cantidad: 0,
-            precio: precio ?? 0,
-            imagen: h.imagen
-          });
-        });
-      });
-    });
-  }
-
-  onQuantityChange(hamburguesa: HamburguesaPedido, cantidad: number) {
-    hamburguesa.cantidad = cantidad;
+  onQuantityChange(hamburguesa: HamburguesaPedido, cantidad: number): void {
+    const parsed = Math.max(0, Math.floor(Number(cantidad) || 0));
+    hamburguesa.cantidad = parsed;
     this.updateSelectedHamburgers();
   }
 
-  updateSelectedHamburgers() {
-    this.selectedHamburgers = this.hamburguesas.filter(h => h.cantidad > 0);
+  updateSelectedHamburgers(): void {
+    this.selectedHamburgers = this.hamburguesas.filter((h) => h.cantidad > 0);
     this.calculateMontoTotal();
   }
 
-  calculateMontoTotal() {
-    let total = this.selectedHamburgers.reduce((sum, h) => sum + h.precio * h.cantidad, 0);
-    if (this.modalidad === 'DELIVERY') total += this.deliveryValor;
-    this.montoTotal = total;
+  calculateMontoTotal(): void {
+    let total = this.selectedHamburgers.reduce((sum, h) => sum + Number(h.precio) * h.cantidad, 0);
+    if (this.modalidad === 'DELIVERY') total += Number(this.deliveryValor);
+    this.montoTotal = Number(total.toFixed(2));
   }
 
-  submitOrder() {
+  submitOrder(): void {
+    if (this.submitting) return;
+
     if (!this.clienteEncontrado || !this.idCliente) {
       this.toastr.error('Debe seleccionar o autenticar un cliente antes de crear el pedido.', 'Error');
       return;
@@ -287,7 +325,7 @@ export class AddEditPedidoComponent implements OnInit {
       montoTotal: this.montoTotal,
       estado: 'EN PROCESO',
       idCliente: this.idCliente,
-      hamburguesas: this.selectedHamburgers.map(h => ({
+      hamburguesas: this.selectedHamburgers.map((h) => ({
         idHamburguesa: h.idHamburguesa,
         nombre: h.nombre,
         cantidad: h.cantidad
@@ -301,19 +339,27 @@ export class AddEditPedidoComponent implements OnInit {
     }
   }
 
-  private actualizarPedido(pedido: Pedido) {
+  private actualizarPedido(pedido: Pedido): void {
+    this.submitting = true;
     this.pedidoService.updatePedido(parseInt(this.pedidoId!, 10), pedido).subscribe({
       next: () => {
+        this.submitting = false;
         this.toastr.success('Pedido actualizado exitosamente', 'Éxito');
         this.router.navigate(['/listpedidos']);
       },
-      error: () => this.toastr.error('Hubo un problema al actualizar el pedido', 'Error')
+      error: (err) => {
+        this.submitting = false;
+        const msg = err?.error?.message || err?.error?.error || 'Hubo un problema al actualizar el pedido';
+        this.toastr.error(msg, 'Error');
+      }
     });
   }
 
-  private crearPedido(pedido: Pedido) {
+  private crearPedido(pedido: Pedido): void {
+    this.submitting = true;
     this.pedidoService.createPedido(pedido).subscribe({
       next: (response: any) => {
+        this.submitting = false;
         if (response && response.data && response.data.idPedido) {
           localStorage.setItem('pedidoId', response.data.idPedido.toString());
           this.toastr.success('Pedido creado exitosamente', 'Éxito');
@@ -325,15 +371,12 @@ export class AddEditPedidoComponent implements OnInit {
         }
       },
       error: (err) => {
-        const mensajeBackend = err?.error?.message || '';
+        this.submitting = false;
+        const mensajeBackend = err?.error?.message || err?.error?.error || '';
         if (mensajeBackend.toLowerCase().includes('stock insuficiente')) {
-          this.toastr.error(
-            mensajeBackend,
-            'El pedido no se puede realizar',
-            { timeOut: 8000 }
-          );
+          this.toastr.error(mensajeBackend, 'El pedido no se puede realizar', { timeOut: 8000 });
         } else {
-          this.toastr.error('Hubo un problema al crear el pedido', 'Error');
+          this.toastr.error(mensajeBackend || 'Hubo un problema al crear el pedido', 'Error');
         }
       }
     });
