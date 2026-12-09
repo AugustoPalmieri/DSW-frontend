@@ -293,6 +293,11 @@ export class AddEditPedidoComponent implements OnInit {
     this.updateSelectedHamburgers();
   }
 
+  cambiarCantidad(hamburguesa: HamburguesaPedido, delta: number): void {
+    const siguiente = Math.max(0, (Number(hamburguesa.cantidad) || 0) + delta);
+    this.onQuantityChange(hamburguesa, siguiente);
+  }
+
   updateSelectedHamburgers(): void {
     this.selectedHamburgers = this.hamburguesas.filter((h) => h.cantidad > 0);
     this.calculateMontoTotal();

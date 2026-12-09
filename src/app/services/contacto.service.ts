@@ -7,7 +7,7 @@ import { environment } from 'src/environments/environment';
   providedIn: 'root',
 })
 export class ContactoService {
-  private apiUrl = `${environment.endpoint}contacto`;
+  private apiUrl = `${environment.endpoint}api/contacto`;
 
   constructor(private http: HttpClient) {}
 

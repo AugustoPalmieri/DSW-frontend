@@ -1,147 +1,213 @@
 <div class="pedido">
   <ng-container *ngIf="isAdmin; else navbarCliente">
-  <app-navbar></app-navbar>
-</ng-container>
-<ng-template #navbarCliente>
-  <app-navbar-cliente></app-navbar-cliente>
-</ng-template>
-  <div class="main-content">
+    <app-navbar></app-navbar>
+  </ng-container>
+  <ng-template #navbarCliente>
+    <app-navbar-cliente></app-navbar-cliente>
+  </ng-template>
 
-    <!-- ── LOGIN CLIENTE (solo si NO es admin) ── -->
-    <div class="login-form" *ngIf="!isAdmin">
-      <h2>Iniciar Sesión</h2>
-      <input
-        type="email"
-        [(ngModel)]="emailCliente"
-        placeholder="Ingrese su email"
-        class="input-field"
-      >
-      <input
-        type="password"
-        [(ngModel)]="passwordCliente"
-        placeholder="Ingrese su contraseña"
-        class="input-field"
-      >
-      <button class="btn-pedido" (click)="loginCliente()">Iniciar Sesión</button>
-      <div class="register-redirect">
-        <p>¿No tienes una cuenta?
-          <a [routerLink]="['/registro-cliente']" class="register-link">Regístrate aquí</a>.
-        </p>
-        <div class="forgot-password">
-          <a routerLink="/reset-password">¿Olvidaste tu contraseña?</a>
-        </div>
-        <a routerLink="/menu">
-          <button class="back-button">Volver</button>
-        </a>
+  <div class="pedido-layout">
+    <!-- ── COLUMNA IZQUIERDA (ESCRITORIO): CATÁLOGO DE HAMBURGUESAS ── -->
+    <section class="catalogo-panel">
+      <div class="catalogo-header">
+        <h2>{{ isEditing ? 'Editar Pedido' : 'Armá tu Pedido' }}</h2>
       </div>
-    </div>
 
-    <!-- ── BUSCADOR DE CLIENTES (solo si es admin) ── -->
-    <div class="login-form" *ngIf="isAdmin">
-      <h2>Buscar Cliente</h2>
-      <div class="buscador-wrapper">
-        <input
-          type="text"
-          [(ngModel)]="busquedaCliente"
-          (ngModelChange)="filtrarClientes()"
-          (focus)="mostrarDropdown = true"
-          placeholder="Buscar por ID, nombre o email..."
-          class="input-field"
-          autocomplete="off"
-        >
-        <button *ngIf="clienteSeleccionado" class="btn-limpiar" (click)="limpiarSeleccion()">✕</button>
+      <div class="hamburguesa-list">
+        <article
+          *ngFor="let h of hamburguesas"
+          class="hamburguesa-card"
+          [class.hamburguesa-card--selected]="h.cantidad > 0">
+          <div class="hamburguesa-img-wrap" *ngIf="h.imagen">
+            <img [src]="uploadsUrl + h.imagen" [alt]="h.nombre">
+          </div>
 
-        
-        <div class="dropdown-clientes" *ngIf="mostrarDropdown && clientesFiltrados.length > 0">
-          <div
-            class="dropdown-item"
-            *ngFor="let c of clientesFiltrados"
-            (click)="seleccionarCliente(c)"
+          <div class="hamburguesa-info">
+            <h4>{{ h.nombre }}</h4>
+            <p class="hamburguesa-desc">{{ h.descripcion }}</p>
+          </div>
+
+          <div class="hamburguesa-footer">
+            <span class="hamburguesa-precio">{{ h.precio | currency }}</span>
+
+            <div class="qty-stepper">
+              <button
+                type="button"
+                class="qty-btn"
+                (click)="cambiarCantidad(h, -1)"
+                [disabled]="h.cantidad <= 0"
+                aria-label="Restar cantidad">−</button>
+              <input
+                type="number"
+                id="cantidad-{{ h.idHamburguesa }}"
+                [(ngModel)]="h.cantidad"
+                (ngModelChange)="onQuantityChange(h, $event)"
+                min="0"
+                step="1"
+                class="qty-input"
+                aria-label="Cantidad">
+              <button
+                type="button"
+                class="qty-btn"
+                (click)="cambiarCantidad(h, 1)"
+                aria-label="Sumar cantidad">+</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ── COLUMNA DERECHA (ESCRITORIO): CLIENTE + MODALIDAD + RESUMEN ── -->
+    <aside class="pedido-sidebar">
+      <!-- Bloque cliente: login (cliente) o buscador (admin) -->
+      <div class="sidebar-card cliente-card" *ngIf="!isAdmin">
+        <div class="sidebar-card-header">
+          <h3>Iniciar Sesión</h3>
+        </div>
+        <div class="sidebar-card-body">
+          <div *ngIf="clienteEncontrado" class="feedback-success mb-3">
+            <p>Cliente autenticado exitosamente.</p>
+          </div>
+
+          <input
+            type="email"
+            [(ngModel)]="emailCliente"
+            placeholder="Ingrese su email"
+            class="input-field"
           >
-            <span class="cliente-id">#{{ c.idCliente }}</span>
-            <span class="cliente-nombre">{{ c.nombre }} {{ c.apellido }}</span>
-            <span class="cliente-email">{{ c.email }}</span>
+          <input
+            type="password"
+            [(ngModel)]="passwordCliente"
+            placeholder="Ingrese su contraseña"
+            class="input-field"
+          >
+          <button type="button" class="btn-pedido" (click)="loginCliente()">Iniciar Sesión</button>
+
+          <div class="register-redirect">
+            <p>¿No tienes una cuenta?
+              <a [routerLink]="['/registro-cliente']" class="register-link">Regístrate aquí</a>
+            </p>
+            <div class="forgot-password">
+              <a routerLink="/reset-password">¿Olvidaste tu contraseña?</a>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div class="dropdown-clientes" *ngIf="mostrarDropdown && clientesFiltrados.length === 0 && busquedaCliente">
-          <div class="dropdown-item sin-resultados">Sin resultados</div>
+      <div class="sidebar-card cliente-card" *ngIf="isAdmin">
+        <div class="sidebar-card-header">
+          <h3>Buscar Cliente</h3>
+        </div>
+        <div class="sidebar-card-body">
+          <div class="buscador-wrapper">
+            <input
+              type="text"
+              [(ngModel)]="busquedaCliente"
+              (ngModelChange)="filtrarClientes()"
+              (focus)="mostrarDropdown = true"
+              placeholder="Buscar por ID, nombre o email..."
+              class="input-field"
+              autocomplete="off"
+            >
+            <button *ngIf="clienteSeleccionado" type="button" class="btn-limpiar" (click)="limpiarSeleccion()">✕</button>
+
+            <div class="dropdown-clientes" *ngIf="mostrarDropdown && clientesFiltrados.length > 0">
+              <div
+                class="dropdown-item"
+                *ngFor="let c of clientesFiltrados"
+                (click)="seleccionarCliente(c)"
+              >
+                <span class="cliente-id">#{{ c.idCliente }}</span>
+                <span class="cliente-nombre">{{ c.nombre }} {{ c.apellido }}</span>
+                <span class="cliente-email">{{ c.email }}</span>
+              </div>
+            </div>
+
+            <div class="dropdown-clientes" *ngIf="mostrarDropdown && clientesFiltrados.length === 0 && busquedaCliente">
+              <div class="dropdown-item sin-resultados">Sin resultados</div>
+            </div>
+          </div>
+
+          <div *ngIf="clienteSeleccionado" class="feedback-success">
+            <p>✔ Cliente seleccionado: <strong>{{ clienteSeleccionado.nombre }} {{ clienteSeleccionado.apellido }}</strong></p>
+          </div>
+
+          <button type="button" class="btn-registro-rapido" (click)="toggleFormRapido()">
+            {{ mostrarFormRapido ? '✕ Cancelar' : '+ Registrar nuevo cliente' }}
+          </button>
+
+          <div *ngIf="mostrarFormRapido" class="form-rapido">
+            <h4>Registro rápido</h4>
+            <input
+              type="text"
+              [(ngModel)]="nombreRapido"
+              placeholder="Nombre *"
+              class="input-field"
+            >
+            <input
+              type="text"
+              [(ngModel)]="apellidoRapido"
+              placeholder="Apellido *"
+              class="input-field"
+            >
+            <input
+              type="text"
+              [(ngModel)]="telefonoRapido"
+              placeholder="Teléfono *"
+              class="input-field"
+            >
+            <small class="hint">* El cliente podrá completar email y contraseña luego desde su perfil.</small>
+            <button type="button" class="btn-pedido" (click)="registrarClienteRapido()">
+              Registrar y seleccionar
+            </button>
+          </div>
         </div>
       </div>
 
-      
-      <div *ngIf="clienteSeleccionado" class="feedback-success">
-        <p>✔ Cliente seleccionado: <strong>{{ clienteSeleccionado.nombre }} {{ clienteSeleccionado.apellido }}</strong></p>
+      <!-- Bloque resumen: modalidad, items, total y acciones -->
+      <div class="sidebar-card resumen-card">
+        <div class="sidebar-card-header">
+          <h3>Resumen del Pedido</h3>
+        </div>
+        <div class="sidebar-card-body">
+          <div class="modalidad-selection">
+            <label for="modalidad">Modalidad de entrega</label>
+            <select [(ngModel)]="modalidad" id="modalidad" (ngModelChange)="calculateMontoTotal()" required class="input-field">
+              <option value="TAKEAWAY">TAKEAWAY</option>
+              <option value="DELIVERY">DELIVERY</option>
+            </select>
+          </div>
+
+          <div class="resumen-items" *ngIf="selectedHamburgers.length > 0; else sinSeleccion">
+            <div class="resumen-item" *ngFor="let item of selectedHamburgers">
+              <span class="resumen-item-nombre">{{ item.nombre }} <strong>x{{ item.cantidad }}</strong></span>
+              <span class="resumen-item-subtotal">{{ (item.precio * item.cantidad) | currency }}</span>
+            </div>
+          </div>
+
+          <ng-template #sinSeleccion>
+            <p class="resumen-vacio">Todavía no seleccionaste hamburguesas.</p>
+          </ng-template>
+
+          <div class="total-box">
+            <div *ngIf="modalidad === 'DELIVERY'" class="delivery-info">
+              <span>Delivery</span>
+              <span>{{ deliveryValor | currency }}</span>
+            </div>
+            <div class="total-row">
+              <span>Total</span>
+              <strong>{{ montoTotal | currency }}</strong>
+            </div>
+          </div>
+
+          <div class="resumen-actions">
+            <button (click)="submitOrder()" [disabled]="submitting" type="button" class="btn-pedido">
+              {{ submitting ? 'PROCESANDO...' : (isEditing ? 'EDITAR PEDIDO' : 'CREAR PEDIDO') }}
+            </button>
+            <button type="button" class="back-button" (click)="goBack()">VOLVER</button>
+          </div>
+        </div>
       </div>
-
-      
-      <button type="button" class="btn-registro-rapido" (click)="toggleFormRapido()">
-        {{ mostrarFormRapido ? '✕ Cancelar' : '+ Registrar nuevo cliente' }}
-      </button>
-
-      
-      <div *ngIf="mostrarFormRapido" class="form-rapido">
-        <h3>Registro rápido</h3>
-        <input
-          type="text"
-          [(ngModel)]="nombreRapido"
-          placeholder="Nombre *"
-          class="input-field"
-        >
-        <input
-          type="text"
-          [(ngModel)]="apellidoRapido"
-          placeholder="Apellido *"
-          class="input-field"
-        >
-        <input
-          type="text"
-          [(ngModel)]="telefonoRapido"
-          placeholder="Teléfono *"
-          class="input-field"
-        >
-        <small class="hint">* El cliente podrá completar email y contraseña luego desde su perfil.</small>
-        <button type="button" class="btn-pedido" (click)="registrarClienteRapido()">
-          Registrar y seleccionar
-        </button>
-      </div>
-    </div>
-
-    <div *ngIf="!isAdmin && clienteEncontrado" class="feedback-success">
-      <p>Cliente autenticado exitosamente.</p>
-    </div>
-
-    <div class="modalidad-selection">
-      <label for="modalidad">Selecciona una modalidad:</label>
-      <select [(ngModel)]="modalidad" id="modalidad" (ngModelChange)="calculateMontoTotal()" required>
-        <option value="TAKEAWAY">TAKEAWAY</option>
-        <option value="DELIVERY">DELIVERY</option>
-      </select>
-    </div>
-
-    <div class="hamburguesa-list">
-      <div *ngFor="let h of hamburguesas">
-        <h4>{{ h.nombre }}</h4>
-        <img *ngIf="h.imagen" [src]="uploadsUrl + h.imagen" alt="{{ h.nombre }}" style="width: 100%; height: auto; border-radius: 8px;">
-        <p>{{ h.descripcion }}</p>
-        <p>Precio: {{ h.precio | currency }}</p>
-        <label for="cantidad-{{ h.idHamburguesa }}">Cantidad:</label>
-        <input type="number" id="cantidad-{{ h.idHamburguesa }}" [(ngModel)]="h.cantidad" (ngModelChange)="onQuantityChange(h, $event)" min="0" step="1">
-      </div>
-    </div>
-
-    
-    <div class="total">
-      <div *ngIf="modalidad === 'DELIVERY'" class="delivery-info">
-        <p>Delivery: {{ deliveryValor | currency }}</p>
-      </div>
-      <h3>Total: {{ montoTotal | currency }}</h3>
-    </div>
-
-    <button (click)="submitOrder()" [disabled]="submitting" type="button" class="btn-pedido">
-      {{ submitting ? 'PROCESANDO...' : (isEditing ? 'EDITAR PEDIDO' : 'CREAR PEDIDO') }}
-    </button>
-    <button type="button" class="back-button" (click)="goBack()">VOLVER</button>
-
+    </aside>
   </div>
 </div>

@@ -1,97 +1,127 @@
-<div class="scroll">
+<div class="admin-page">
   <app-navbar></app-navbar>
   <app-progress-bar *ngIf="loading"></app-progress-bar>
-  <div *ngIf="!loading" class="container">
-    <div class="title">
+
+  <div *ngIf="!loading" class="admin-panel">
+    <div class="admin-header">
       <h4>Listado de Pedidos</h4>
-      <div class="button-group">
-        <button type="button" class="btn btn-dark" [routerLink]="['/listpedidos/add']">Agregar Pedido</button>
-        <button type="button" class="btn btn-danger" [routerLink]="['/main-menu-admin']">VOLVER</button>
+      <div class="admin-header-actions">
+        <button type="button" class="admin-btn admin-btn-primary" [routerLink]="['/listpedidos/add']">
+          Agregar Pedido
+        </button>
+        <button type="button" class="admin-btn admin-btn-secondary" [routerLink]="['/main-menu-admin']">
+          Volver
+        </button>
       </div>
     </div>
 
-    <!-- Filtros -->
-    <div class="row mb-3">
-      <div class="col-md-3">
-        <label for="filtroFecha" class="form-label">Filtrar por Fecha</label>
-        <input id="filtroFecha" type="date" class="form-control" [(ngModel)]="filtroFecha">
-      </div>
-      <div class="col-md-3">
-        <label for="filtroModalidad" class="form-label">Filtrar por Modalidad</label>
-        <select id="filtroModalidad" class="form-control" [(ngModel)]="filtroModalidad">
-          <option value="">Todas</option>
-          <option value="DELIVERY">Delivery</option>
-          <option value="TAKEAWAY">Take away</option>
-        </select>
-      </div>
-      <div class="col-md-3">
-        <label for="filtroEstado" class="form-label">Filtrar por Estado</label>
-        <select id="filtroEstado" class="form-control" [(ngModel)]="filtroEstado">
-          <option value="">Todos</option>
-          <option value="ENTREGADO">Entregado</option>
-          <option value="EN PROCESO">En Proceso</option>
-        </select>
-      </div>
-      <div class="col-md-3 d-flex align-items-end">
-        <button class="btn btn-secondary me-2" (click)="limpiarFiltros()">Limpiar Filtros</button>
+    <div class="admin-filters">
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label for="filtroFecha" class="form-label">Filtrar por Fecha</label>
+          <input id="filtroFecha" type="date" class="form-control admin-input" [(ngModel)]="filtroFecha">
+        </div>
+        <div class="col-md-3">
+          <label for="filtroModalidad" class="form-label">Filtrar por Modalidad</label>
+          <select id="filtroModalidad" class="form-control admin-select" [(ngModel)]="filtroModalidad">
+            <option value="">Todas</option>
+            <option value="DELIVERY">Delivery</option>
+            <option value="TAKEAWAY">Take away</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label for="filtroEstado" class="form-label">Filtrar por Estado</label>
+          <select id="filtroEstado" class="form-control admin-select" [(ngModel)]="filtroEstado">
+            <option value="">Todos</option>
+            <option value="ENTREGADO">Entregado</option>
+            <option value="EN PROCESO">En Proceso</option>
+          </select>
+        </div>
+        <div class="col-md-3 d-grid">
+          <button type="button" class="admin-btn admin-btn-secondary" (click)="limpiarFiltros()">
+            Limpiar Filtros
+          </button>
+        </div>
       </div>
     </div>
 
-    <table *ngIf="pedidosFiltrados.length > 0" class="table table-hover">
-      <thead>
-        <tr>
-          <th scope="col">ID Pedido</th>
-          <th scope="col">Fecha</th>
-          <th scope="col">ID Cliente</th>
-          <th scope="col">Modalidad</th>
-          <th scope="col">Monto Total</th>
-          <th scope="col">Estado</th>
-          <th scope="col">Hamburguesas</th>
-          <th scope="col" class="actions-col">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-  <tr *ngFor="let item of pedidosFiltrados" class="table-dark">
-          <td data-label="ID Pedido">{{ item.idPedido }}</td>
-          <td data-label="Fecha">{{ item.fechaPedido | date:'dd/MM/yyyy HH:mm' }}</td>
-          <td data-label="ID Cliente">{{ item.idCliente }}</td>
-          <td data-label="Modalidad">{{ item.modalidad }}</td>
-          <td data-label="Monto Total">{{ item.montoTotal }}</td>
-          <td data-label="Estado">{{ item.estado }}</td>
-          <td data-label="Hamburguesas">
-            <ul>
-              <li *ngFor="let hamburguesa of item.hamburguesas">
-                 NOMBRE: {{ hamburguesa.nombre }} | CANTIDAD: {{ hamburguesa.cantidad }}
-              </li>
-            </ul>
-          </td>
-          <td data-label="Acciones" class="actions-cell">
-            <div class="button-container">
-              <button
-                (click)="actualizarEstado(item.idPedido!, 'ENTREGADO')"
-                type="button"
-                class="btn btn-action btn-tick"
-                [disabled]="item.estado === 'ENTREGADO'">
-                <i class="fas fa-check"></i> Entregado
-              </button>
-              <button
-                [routerLink]="['/listpedidos/edit/', item.idPedido]"
-                type="button"
-                class="btn btn-action btn-info"
-                [disabled]="item.estado === 'ENTREGADO'">
-                <i class="fas fa-pen"></i> Editar
-              </button>
-              <button
-                (click)="confirmDeletePedido(item.idPedido!)"
-                type="button"
-                class="btn btn-action btn-danger">
-                <i class="fas fa-trash"></i> Eliminar
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <h5 *ngIf="listPedido.length == 0">No hay Pedidos disponibles en este momento</h5>
+    <div *ngIf="pedidosFiltrados.length > 0" class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col">ID Pedido</th>
+            <th scope="col">Fecha</th>
+            <th scope="col">ID Cliente</th>
+            <th scope="col">Modalidad</th>
+            <th scope="col">Monto Total</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Hamburguesas</th>
+            <th scope="col" class="actions-col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of pedidosFiltrados">
+            <td data-label="ID Pedido" class="admin-cell-id">{{ item.idPedido }}</td>
+            <td data-label="Fecha" class="admin-cell-muted">{{ item.fechaPedido | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td data-label="ID Cliente" class="admin-cell-id">{{ item.idCliente }}</td>
+            <td data-label="Modalidad">
+              <span
+                class="admin-badge"
+                [ngClass]="item.modalidad === 'DELIVERY' ? 'admin-badge-info' : 'admin-badge-neutral'">
+                {{ item.modalidad === 'DELIVERY' ? 'Delivery' : 'Take Away' }}
+              </span>
+            </td>
+            <td data-label="Monto Total" class="admin-cell-price">${{ item.montoTotal | number:'1.0-2' }}</td>
+            <td data-label="Estado">
+              <span
+                class="admin-badge"
+                [ngClass]="item.estado === 'ENTREGADO' ? 'admin-badge-success' : 'admin-badge-warning'">
+                {{ item.estado }}
+              </span>
+            </td>
+            <td data-label="Hamburguesas">
+              <ul class="admin-order-items">
+                <li *ngFor="let hamburguesa of item.hamburguesas" class="admin-order-chip">
+                  <span>{{ hamburguesa.nombre }}</span>
+                  <span class="admin-order-qty">x{{ hamburguesa.cantidad }}</span>
+                </li>
+              </ul>
+            </td>
+            <td data-label="Acciones" class="actions-cell">
+              <div class="admin-action-stack">
+                <button
+                  (click)="actualizarEstado(item.idPedido!, 'ENTREGADO')"
+                  type="button"
+                  class="admin-btn-action admin-btn-deliver"
+                  [disabled]="item.estado === 'ENTREGADO'">
+                  <i class="fas fa-check"></i> Entregado
+                </button>
+                <button
+                  [routerLink]="['/listpedidos/edit/', item.idPedido]"
+                  type="button"
+                  class="admin-btn-action admin-btn-edit"
+                  [disabled]="item.estado === 'ENTREGADO'">
+                  <i class="fas fa-pen"></i> Editar
+                </button>
+                <button
+                  (click)="confirmDeletePedido(item.idPedido!)"
+                  type="button"
+                  class="admin-btn-action admin-btn-delete">
+                  <i class="fas fa-trash"></i> Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="listPedido.length === 0" class="admin-empty">
+      <p>No hay pedidos disponibles en este momento.</p>
+    </div>
+
+    <div *ngIf="listPedido.length > 0 && pedidosFiltrados.length === 0" class="admin-empty">
+      <p>No hay pedidos que coincidan con los filtros seleccionados.</p>
+    </div>
   </div>
 </div>

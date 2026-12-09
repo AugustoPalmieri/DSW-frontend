@@ -1,40 +1,56 @@
-<div class="scroll">
+<div class="admin-page">
   <app-navbar></app-navbar>
   <app-progress-bar *ngIf="loading"></app-progress-bar>
-  <div *ngIf="!loading" class="container">
-    <div class="title">
+
+  <div *ngIf="!loading" class="admin-panel">
+    <div class="admin-header">
       <h4>Listado de Ingredientes</h4>
-      <div class="button-group">
-        <button type="button" class="btn btn-dark" [routerLink]="['/listingredients/add']">Agregar Ingrediente</button>
-        <button type="button" class="btn btn-danger" [routerLink]="['/main-menu-admin']">VOLVER</button>
+      <div class="admin-header-actions">
+        <button type="button" class="admin-btn admin-btn-primary" [routerLink]="['/listingredients/add']">
+          Agregar Ingrediente
+        </button>
+        <button type="button" class="admin-btn admin-btn-secondary" [routerLink]="['/main-menu-admin']">
+          Volver
+        </button>
       </div>
     </div>
 
-    <table *ngIf="listProducts.length > 0" class="table table-hover">
-      <thead>
-        <tr>
-          <th scope="col">Descripción</th>
-          <th scope="col">Stock</th>
-          <th scope="col" class="actions-col">Acciones</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of listProducts" class="table-dark">
-          <td data-label="Descripción">{{ item.descripcion }}</td>
-          <td data-label="Stock">{{ item.stock }}</td>
-          <td data-label="Acciones" class="actions-cell">
-            <div class="button-container">
-              <button [routerLink]="['/listingredients/edit/', item.codIngrediente]" type="button" class="btn btn-action btn-info">
-                <i class="fas fa-pen"></i> Editar
-              </button>
-              <button (click)="confirmDeleteIngrediente(item.codIngrediente!)" type="button" class="btn btn-action btn-danger">
-                <i class="fas fa-trash"></i> Eliminar
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-    <h5 *ngIf="listProducts.length == 0">No hay ingredientes disponibles en este momento</h5>
+    <div *ngIf="listProducts.length > 0" class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th scope="col">Descripción</th>
+            <th scope="col">Stock</th>
+            <th scope="col" class="actions-col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of listProducts">
+            <td data-label="Descripción" class="admin-cell-strong">{{ item.descripcion }}</td>
+            <td data-label="Stock">
+              <span
+                class="admin-badge"
+                [ngClass]="item.stock === 0 ? 'admin-badge-danger' : (item.stock <= 5 ? 'admin-badge-warning' : 'admin-badge-neutral')">
+                {{ item.stock }}
+              </span>
+            </td>
+            <td data-label="Acciones" class="actions-cell">
+              <div class="admin-action-stack">
+                <button [routerLink]="['/listingredients/edit/', item.codIngrediente]" type="button" class="admin-btn-action admin-btn-edit">
+                  <i class="fas fa-pen"></i> Editar
+                </button>
+                <button (click)="confirmDeleteIngrediente(item.codIngrediente!)" type="button" class="admin-btn-action admin-btn-delete">
+                  <i class="fas fa-trash"></i> Eliminar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div *ngIf="listProducts.length === 0" class="admin-empty">
+      <p>No hay ingredientes disponibles en este momento.</p>
+    </div>
   </div>
 </div>

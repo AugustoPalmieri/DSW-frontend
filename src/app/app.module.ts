@@ -30,7 +30,6 @@ import { ListPedidosComponent } from './components/PEDIDOS/list-pedidos/list-ped
 import { ContactoComponent } from './components/contacto/contacto.component';
 import { NosotrosComponent } from './components/nosotros/nosotros.component';
 import { AddEditPedidoComponent } from './components/PEDIDOS/add-edit-pedido/add-edit-pedido.component';
-import { SeleccionarClienteComponent } from './components/seleccionar-cliente/seleccionar-cliente.component';
 
 import { DeliveryComponent } from './components/delivery/delivery.component';
 import { ConfirmacionPedidoComponent } from './components/confirmacionpedido/confirmacionpedido.component';
@@ -60,16 +59,13 @@ import { ResetPasswordComponent } from './components/reset-password/reset-passwo
     ContactoComponent,
     NosotrosComponent,
     AddEditPedidoComponent,
-    SeleccionarClienteComponent,
-  ConfirmacionPedidoComponent,
-  DeliveryComponent,
-  ResetPasswordComponent,
-
+    ConfirmacionPedidoComponent,
+    DeliveryComponent,
+    ResetPasswordComponent,
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
-    ReactiveFormsModule,
     HttpClientModule,
     BrowserAnimationsModule,
     FormsModule,

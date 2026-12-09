@@ -1,4 +1,6 @@
 /* styles.css */
+@import './styles/admin-theme.css';
+
 * {
     margin: 0;
     padding: 0;

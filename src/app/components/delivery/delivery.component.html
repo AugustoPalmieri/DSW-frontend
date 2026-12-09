@@ -1,31 +1,44 @@
-<div class="delivery">
+<div class="admin-page">
   <app-navbar></app-navbar>
-  <div class="delivery-content">
-    <div class="card text-white bg-secondary delivery-card">
-      <div class="card-header text-center">Configurar Delivery</div>
-      <div class="card-body">
-        <div *ngIf="deliveryActual; else sinValor">
-          <div class="alert alert-info">
-            <strong>Valor:</strong> ${{ deliveryActual.valor }}<br>
-            <strong>Fecha:</strong> {{ deliveryActual.fecha | date:'dd/MM/yyyy HH:mm' }}
+
+  <div class="admin-form-wrapper">
+    <div class="admin-form-card">
+      <div class="admin-form-header">
+        <h4>Configurar Delivery</h4>
+      </div>
+
+      <div class="admin-form-body">
+        <div *ngIf="deliveryActual; else sinValor" class="admin-stat-box">
+          <div>
+            <span class="admin-stat-label">Valor vigente</span>
+            <div class="admin-stat-value">${{ deliveryActual.valor | number:'1.0-2' }}</div>
+          </div>
+          <div class="admin-stat-meta">
+            {{ deliveryActual.fecha | date:'dd/MM/yyyy HH:mm' }}
           </div>
         </div>
+
         <ng-template #sinValor>
-          <div class="alert alert-warning">No hay valor cargado</div>
+          <div class="admin-stat-box admin-stat-box--warning">
+            <span>No hay valor cargado</span>
+          </div>
         </ng-template>
 
         <form [formGroup]="form" (ngSubmit)="actualizarDelivery()">
-          <input type="number" class="form-control mt-2" formControlName="valor" min="0" placeholder="Nuevo valor de delivery">
-          <span *ngIf="form.get('valor')?.hasError('required') && form.get('valor')?.touched" class="text-danger">
-            El valor es <strong>requerido</strong>
-          </span>
-          <span *ngIf="form.get('valor')?.hasError('min') && form.get('valor')?.touched" class="text-danger">
-            El valor debe ser mayor o igual a 0
-          </span>
+          <div class="admin-field">
+            <label for="deliveryValor" class="admin-label">Nuevo valor de delivery</label>
+            <input id="deliveryValor" type="number" class="form-control admin-input" formControlName="valor" min="0" placeholder="Nuevo valor de delivery">
+            <span *ngIf="form.get('valor')?.hasError('required') && form.get('valor')?.touched" class="admin-field-error">
+              El valor es <strong>requerido</strong>
+            </span>
+            <span *ngIf="form.get('valor')?.hasError('min') && form.get('valor')?.touched" class="admin-field-error">
+              El valor debe ser mayor o igual a <strong>0</strong>
+            </span>
+          </div>
 
-          <div class="delivery-actions">
-            <button type="button" class="btn btn-primary" (click)="goBack()">VOLVER</button>
-            <button type="submit" class="btn btn-info" [disabled]="form.invalid || loading">ACTUALIZAR</button>
+          <div class="admin-form-actions">
+            <button type="button" class="admin-btn admin-btn-secondary" (click)="goBack()">Volver</button>
+            <button type="submit" class="admin-btn admin-btn-primary" [disabled]="form.invalid || loading">Actualizar</button>
           </div>
         </form>
       </div>

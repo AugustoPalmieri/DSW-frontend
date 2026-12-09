@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
@@ -25,10 +25,6 @@ export class PedidoService {
 
   deletePedido(idPedido: number): Observable<void> {
     return this.http.delete<void>(`${this.myAppUrl}${this.myApiUrl}${idPedido}`);
-  }
-
-  savePedido(pedido: Pedido): Observable<Pedido> {  
-    return this.http.post<Pedido>(`${this.myAppUrl}${this.myApiUrl}`, pedido);
   }
 
   getPedido(idPedido: number): Observable<Pedido> {

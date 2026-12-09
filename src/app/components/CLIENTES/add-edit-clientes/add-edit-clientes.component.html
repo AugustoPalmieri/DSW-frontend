@@ -1,4 +1,4 @@
-<div class="addcliente">
+<div class="admin-page">
   <ng-container *ngIf="mostrarNavbarCliente; else adminNavbar">
     <app-navbar-cliente></app-navbar-cliente>
   </ng-container>
@@ -7,69 +7,102 @@
   </ng-template>
 
   <app-progress-bar *ngIf="loading"></app-progress-bar>
-  <div *ngIf="!loading" class="form-wrapper">
-    <div class="card text-white bg-secondary mb-3">
-        <div class="card-header text-center">{{operacion}} Cliente</div>
-        <div class="card-body">
-          <form [formGroup]="form" (ngSubmit)="addCliente()">
 
-            <input formControlName="nombre" type="text" class="form-control mt-2" placeholder="Ingrese nombre">
-            <span *ngIf="form.get('nombre')?.hasError('required') && form.get('nombre')?.touched">
-              El campo nombre es <strong>requerido</strong>
-            </span>
-
-            <input formControlName="apellido" type="text" class="form-control mt-2" placeholder="Ingrese apellido">
-            <span *ngIf="form.get('apellido')?.hasError('required') && form.get('apellido')?.touched">
-              El campo apellido es <strong>requerido</strong>
-            </span>
-
-            <input formControlName="telefono" type="text" class="form-control mt-2" placeholder="Ingrese telefono">
-            <span *ngIf="form.get('telefono')?.hasError('required') && form.get('telefono')?.touched">
-              El campo telefono es <strong>requerido</strong>
-            </span>
-
-            <input formControlName="email" type="email" class="form-control mt-2" placeholder="Ingrese email">
-            <span *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched" class="text-danger">
-              El campo email es <strong>requerido</strong>
-            </span>
-            <span *ngIf="form.get('email')?.hasError('email') && form.get('email')?.touched" class="text-danger">
-              Ingrese un email <strong>válido</strong>
-            </span>
-
-            <input formControlName="direccion" type="text" class="form-control mt-2" placeholder="Ingrese direccion">
-            <span *ngIf="form.get('direccion')?.hasError('required') && form.get('direccion')?.touched" class="text-danger">
-              El campo direccion es <strong>requerido</strong>
-            </span>
-
-            <div class="password-container">
-              <input formControlName="password" [type]="hidePassword ? 'password' : 'text'" class="form-control mt-2" [placeholder]="idCliente ? 'Nueva contraseña (opcional)' : 'Ingrese contraseña'">
-              <i class="fa" [ngClass]="{'fa-eye-slash': hidePassword, 'fa-eye': !hidePassword}" (click)="togglePasswordVisibility()"></i>
-            </div>
-            <span *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched" class="text-danger">
-              El campo contraseña es <strong>requerido</strong>
-            </span>
-            <span *ngIf="form.get('password')?.hasError('minlength') && form.get('password')?.touched" class="text-danger">
-              La contraseña debe tener al menos <strong>8 caracteres</strong>
-            </span>
-
-            <div class="password-container">
-              <input formControlName="confirmPassword" [type]="hideConfirmPassword ? 'password' : 'text'" class="form-control mt-2" [placeholder]="idCliente ? 'Confirmar nueva contraseña (opcional)' : 'Confirmar contraseña'">
-              <i class="fa" [ngClass]="{'fa-eye-slash': hideConfirmPassword, 'fa-eye': !hideConfirmPassword}" (click)="toggleConfirmPasswordVisibility()"></i>
-            </div>
-            <span *ngIf="form.get('confirmPassword')?.hasError('required') && form.get('confirmPassword')?.touched" class="text-danger">
-              El campo confirmar contraseña es <strong>requerido</strong>
-            </span>
-            <span *ngIf="form.hasError('mismatch') && (form.get('confirmPassword')?.touched || form.get('password')?.touched)" class="text-danger">
-              Las contraseñas no coinciden
-            </span>
-
-            <div class="form-actions">
-              <button type="button" class="btn btn-primary" (click)="goBack()">VOLVER</button>
-              <button [disabled]="form.invalid" type="submit" class="btn btn-info">ACEPTAR</button>
-            </div>
-
-          </form>
-        </div>
+  <div *ngIf="!loading" class="admin-form-wrapper">
+    <div class="admin-form-card admin-form-card--wide">
+      <div class="admin-form-header">
+        <h4>{{ operacion }} Cliente</h4>
       </div>
+
+      <div class="admin-form-body">
+        <form [formGroup]="form" (ngSubmit)="addCliente()">
+          <div class="admin-form-grid">
+            <div class="admin-field">
+              <label for="cliNombre" class="admin-label">Nombre</label>
+              <input id="cliNombre" formControlName="nombre" type="text" class="form-control admin-input" placeholder="Ingrese nombre">
+              <span *ngIf="form.get('nombre')?.hasError('required') && form.get('nombre')?.touched" class="admin-field-error">
+                El campo nombre es <strong>requerido</strong>
+              </span>
+            </div>
+
+            <div class="admin-field">
+              <label for="cliApellido" class="admin-label">Apellido</label>
+              <input id="cliApellido" formControlName="apellido" type="text" class="form-control admin-input" placeholder="Ingrese apellido">
+              <span *ngIf="form.get('apellido')?.hasError('required') && form.get('apellido')?.touched" class="admin-field-error">
+                El campo apellido es <strong>requerido</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="admin-form-grid">
+            <div class="admin-field">
+              <label for="cliTelefono" class="admin-label">Teléfono</label>
+              <input id="cliTelefono" formControlName="telefono" type="text" class="form-control admin-input" placeholder="Ingrese teléfono">
+              <span *ngIf="form.get('telefono')?.hasError('required') && form.get('telefono')?.touched" class="admin-field-error">
+                El campo teléfono es <strong>requerido</strong>
+              </span>
+            </div>
+
+            <div class="admin-field">
+              <label for="cliEmail" class="admin-label">Email</label>
+              <input id="cliEmail" formControlName="email" type="email" class="form-control admin-input" placeholder="Ingrese email">
+              <span *ngIf="form.get('email')?.hasError('required') && form.get('email')?.touched" class="admin-field-error">
+                El campo email es <strong>requerido</strong>
+              </span>
+              <span *ngIf="form.get('email')?.hasError('email') && form.get('email')?.touched" class="admin-field-error">
+                Ingrese un email <strong>válido</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="admin-field">
+            <label for="cliDireccion" class="admin-label">Dirección</label>
+            <input id="cliDireccion" formControlName="direccion" type="text" class="form-control admin-input" placeholder="Ingrese dirección">
+            <span *ngIf="form.get('direccion')?.hasError('required') && form.get('direccion')?.touched" class="admin-field-error">
+              El campo dirección es <strong>requerido</strong>
+            </span>
+          </div>
+
+          <hr class="admin-divider">
+
+          <div class="admin-form-grid">
+            <div class="admin-field">
+              <label for="cliPassword" class="admin-label">{{ idCliente ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</label>
+              <div class="admin-password-wrap">
+                <input id="cliPassword" formControlName="password" [type]="hidePassword ? 'password' : 'text'" class="form-control admin-input"
+                  [placeholder]="idCliente ? 'Nueva contraseña (opcional)' : 'Ingrese contraseña'">
+                <i class="fa admin-password-toggle" [ngClass]="{'fa-eye-slash': hidePassword, 'fa-eye': !hidePassword}" (click)="togglePasswordVisibility()"></i>
+              </div>
+              <span *ngIf="form.get('password')?.hasError('required') && form.get('password')?.touched" class="admin-field-error">
+                El campo contraseña es <strong>requerido</strong>
+              </span>
+              <span *ngIf="form.get('password')?.hasError('minlength') && form.get('password')?.touched" class="admin-field-error">
+                La contraseña debe tener al menos <strong>8 caracteres</strong>
+              </span>
+            </div>
+
+            <div class="admin-field">
+              <label for="cliConfirmPassword" class="admin-label">{{ idCliente ? 'Confirmar nueva contraseña' : 'Confirmar contraseña' }}</label>
+              <div class="admin-password-wrap">
+                <input id="cliConfirmPassword" formControlName="confirmPassword" [type]="hideConfirmPassword ? 'password' : 'text'" class="form-control admin-input"
+                  [placeholder]="idCliente ? 'Confirmar nueva contraseña' : 'Confirmar contraseña'">
+                <i class="fa admin-password-toggle" [ngClass]="{'fa-eye-slash': hideConfirmPassword, 'fa-eye': !hideConfirmPassword}" (click)="toggleConfirmPasswordVisibility()"></i>
+              </div>
+              <span *ngIf="form.get('confirmPassword')?.hasError('required') && form.get('confirmPassword')?.touched" class="admin-field-error">
+                El campo confirmar contraseña es <strong>requerido</strong>
+              </span>
+              <span *ngIf="form.hasError('mismatch') && (form.get('confirmPassword')?.touched || form.get('password')?.touched)" class="admin-field-error">
+                Las contraseñas no coinciden
+              </span>
+            </div>
+          </div>
+
+          <div class="admin-form-actions">
+            <button type="button" class="admin-btn admin-btn-secondary" (click)="goBack()">Volver</button>
+            <button [disabled]="form.invalid" type="submit" class="admin-btn admin-btn-primary">Aceptar</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </div>
