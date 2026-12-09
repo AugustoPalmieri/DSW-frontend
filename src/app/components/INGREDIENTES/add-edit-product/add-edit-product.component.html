@@ -1,34 +1,40 @@
-<div class="addingrediente">
+<div class="admin-page">
   <app-navbar></app-navbar>
   <app-progress-bar *ngIf="loading"></app-progress-bar>
-  <div *ngIf="!loading" class="form-wrapper">
-    <div class="card text-white bg-secondary mb-3">
-      <div class="card-header text-center">{{operacion}} Ingrediente</div>
-      <div class="card-body">
+
+  <div *ngIf="!loading" class="admin-form-wrapper">
+    <div class="admin-form-card">
+      <div class="admin-form-header">
+        <h4>{{ operacion }} Ingrediente</h4>
+      </div>
+
+      <div class="admin-form-body">
         <form [formGroup]="form" (ngSubmit)="addIngrediente()">
-          <div class="form-group">
-            <input formControlName="descripcion" type="text" class="form-control mt-2" placeholder="Ingrese descripción">
-            <span *ngIf="form.get('descripcion')?.hasError('required') && form.get('descripcion')?.touched" class="text-danger">
+          <div class="admin-field">
+            <label for="ingDescripcion" class="admin-label">Descripción</label>
+            <input id="ingDescripcion" formControlName="descripcion" type="text" class="form-control admin-input" placeholder="Ingrese descripción">
+            <span *ngIf="form.get('descripcion')?.hasError('required') && form.get('descripcion')?.touched" class="admin-field-error">
               El campo descripción es <strong>requerido</strong>
             </span>
           </div>
 
-          <div class="form-group">
-            <input formControlName="stock" type="number" min="0" step="1" class="form-control mt-2" placeholder="Ingrese stock">
-            <span *ngIf="form.get('stock')?.hasError('required') && form.get('stock')?.touched" class="text-danger">
+          <div class="admin-field">
+            <label for="ingStock" class="admin-label">Stock</label>
+            <input id="ingStock" formControlName="stock" type="number" min="0" step="1" class="form-control admin-input" placeholder="Ingrese stock">
+            <span *ngIf="form.get('stock')?.hasError('required') && form.get('stock')?.touched" class="admin-field-error">
               El campo stock es <strong>requerido</strong>
             </span>
-            <span *ngIf="form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="text-danger">
+            <span *ngIf="form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="admin-field-error">
               El stock debe ser mayor o igual a <strong>0</strong>
             </span>
-            <span *ngIf="form.get('stock')?.hasError('pattern') && !form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="text-danger">
+            <span *ngIf="form.get('stock')?.hasError('pattern') && !form.get('stock')?.hasError('min') && form.get('stock')?.touched" class="admin-field-error">
               El stock debe ser un número <strong>entero</strong>
             </span>
           </div>
 
-          <div class="form-actions">
-            <button routerLink="/listingredients" type="button" class="btn btn-primary">VOLVER</button>
-            <button [disabled]="form.invalid" type="submit" class="btn btn-info">ACEPTAR</button>
+          <div class="admin-form-actions">
+            <button routerLink="/listingredients" type="button" class="admin-btn admin-btn-secondary">Volver</button>
+            <button [disabled]="form.invalid" type="submit" class="admin-btn admin-btn-primary">Aceptar</button>
           </div>
         </form>
       </div>

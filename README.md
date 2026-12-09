@@ -1,52 +1,74 @@
-
 # 🍔 Sistema de Gestión Integral de Hamburguesería
-## **Universidad Tecnologica Nacional**
-## **Desarrollo de Software**
+
+## **Universidad Tecnológica Nacional - FRRo**
+### **Desarrollo de Software**
 
 ## Participantes
- Nombre | Legajo |
+
+| Nombre | Legajo |
 |--------|--------|
 | Diaz, Iñaki Enrique | 48944 |
 | Palmieri, Augusto | 51705 |
 
-## <img src="./src\assets\images\admin.png" alt="imagen presentacion" width="600"/>
-----
-## Especificaciones 
-### FrontEnd
+<img src="./src/assets/images/admin.png" alt="Imagen presentación" width="600"/>
+
+---
+
+## Tecnologías
+
 - **Angular 13** - Framework principal
 - **TypeScript** - Lenguaje de programación
-- **HTML5 & CSS3** - Estructura y estilos
-- **Bootstrap** - Framework CSS responsive
-- **Angular Reactive Forms** - Manejo de formularios
+- **HTML5 & CSS3** - Estructura y estilos responsive
+- **Bootstrap 5** - Componentes y grillas CSS
+- **Angular Forms & Reactive Forms** - Manejo y validación de formularios
 - **RxJS** - Programación reactiva
-- **Toastr** - Sistema de notificaciones
-- **Font Awesome** - Iconografía
+- **ngx-toastr** - Notificaciones
+- **Karma + Jasmine** - Tests unitarios
+- **Cypress** - Tests end-to-end
+
 ---
+
 ## Instalación y configuración
+
 ### Prerrequisitos
-- Node.js (v14 o superior)
+
+- Node.js 16 o 18+
 - npm (incluido con Node.js)
-- Angular CLI
- ### Instalación
-# Instalar Angular CLI globalmente
-npm install -g @angular/cli
 
-# Instalar dependencias del proyecto
+### Instalación
+
+```bash
 npm install
+```
 
- #### Comandos de ejecución
- - ng serve "Servidor de desarrollo" (http://localhost:4200/)
- - ng build  "Compilar para producción"
- - ng test   "ejecutar pruebas"      
+### Comandos disponibles
 
- ### EndPoint del Backend
-  -URL Base: http://localhost:3000/
+- `npm start`: inicia el servidor de desarrollo en `http://localhost:4200/` (no requiere instalar Angular CLI globalmente).
+- `npm run build`: compila el proyecto para producción en `dist/`.
+- `npm test`: ejecuta los tests unitarios con Karma y Jasmine.
 
-#### Principales rutas:
-/api/clientes/ - Gestión de clientes
+### Configuración del backend
 
-/api/hamburguesas/ - Gestión de hamburguesas
+La URL base de la API se define en:
 
-/api/ingredientes/ - Gestión de ingredientes
+- Desarrollo: `src/environments/environment.ts` (`http://localhost:3000/`)
+- Producción: `src/environments/environment.prod.ts`
 
-/api/pedidos/ - Gestión de pedidos
+### Tests E2E (Cypress)
+
+Para ejecutar la prueba de login con credenciales de prueba sin hardcodearlas en el repositorio:
+
+```bash
+npx cypress run --env TEST_CLIENT_EMAIL=email@gmail.com,TEST_CLIENT_PASSWORD=tu_clave
+```
+
+## Endpoints consumidos
+
+- `/api/clientes/` - Autenticación, recuperación de contraseña y gestión de clientes
+- `/api/admin/` - Login de administrador por código de verificación
+- `/api/hamburguesas/` - Catálogo de hamburguesas
+- `/api/precios/` - Precios de hamburguesas
+- `/api/ingredientes/` - Gestión de ingredientes y stock
+- `/api/pedidos/` - Creación, listado y estados de pedidos
+- `/api/delivery/` - Costo de envío
+- `/api/contacto` - Formulario de contacto
